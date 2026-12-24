@@ -1,5 +1,5 @@
 {
-  "name": "ghost-server",
+  "name": "yolo-ghost-server",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,10 +11,17 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "chrono-node": "^2.10.3",
     "cors": "^2.8.5",
     "express": "^4.19.2",
+    "imapflow": "^2.15.2",
     "jsonwebtoken": "^9.0.2",
+    "mailparser": "^3.15.9",
+    "mammoth": "^1.13.1",
+    "nodemailer": "^11.1.0",
     "playwright-core": "^1.66.1",
-    "socket.io": "^4.7.5"
+    "sharp": "^0.35.6",
+    "socket.io": "^4.7.5",
+    "unpdf": "^3.1.0"
   }
 }

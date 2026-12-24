@@ -15,6 +15,8 @@ import RunDetail from './pages/RunDetail.jsx';
 import ApprovalsPage from './pages/ApprovalsPage.jsx';
 import DevicesPage from './pages/DevicesPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
+import TasksPage from './pages/TasksPage.jsx';
+import SkillsPage from './pages/SkillsPage.jsx';
 
 // The canvas library is big; load it only when the builder opens.
 const WorkflowBuilder = lazy(() => import('./pages/builder/WorkflowBuilder.jsx'));
@@ -68,6 +70,8 @@ const router = createBrowserRouter(
         <Route path="runs" element={<RunsPage />} />
         <Route path="runs/:id" element={<RunDetail />} />
         <Route path="approvals" element={<ApprovalsPage />} />
+        <Route path="tasks" element={<TasksPage />} />
+        <Route path="skills" element={<SkillsPage />} />
         <Route path="devices" element={<DevicesPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
-import { cancelRun, decideApproval, publicApproval, publicRun, publicStep } from '../engine/runner.js';
+import { cancelRun, decideApproval, publicApproval, publicRun, publicStep, stopAllRuns, undoRun } from '../engine/runner.js';
 import { fail, h, str } from './_util.js';
 
 export const runsRouter = Router();
@@ -28,6 +28,9 @@ runsRouter.get('/stats', h((req) => {
   return { last24h: by, total24h: rows.reduce((s, r) => s + r.n, 0), pendingApprovals: pending };
 }));
 
+// The emergency stop.
+runsRouter.post('/stop-all', h((req) => ({ stopped: stopAllRuns(req.user.id) })));
+
 runsRouter.get('/:id', h((req) => {
   const run = db.prepare('SELECT * FROM runs WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
   if (!run) throw fail(404, 'Run not found');
@@ -37,6 +40,15 @@ runsRouter.get('/:id', h((req) => {
 }));
 
 runsRouter.post('/:id/cancel', h((req) => ({ run: cancelRun(req.user.id, Number(req.params.id)) })));
+
+runsRouter.post('/:id/undo', h((req) => undoRun(req.user.id, Number(req.params.id))));
+
+runsRouter.get('/:id/undo', h((req) => {
+  const run = db.prepare('SELECT id FROM runs WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
+  if (!run) throw fail(404, 'Run not found');
+  const rows = db.prepare('SELECT kind, data, undone_at, undo_error FROM undo_log WHERE run_id = ? ORDER BY id').all(run.id);
+  return { changes: rows.map((r) => ({ kind: r.kind, data: JSON.parse(r.data), undoneAt: r.undone_at, error: r.undo_error })) };
+}));
 
 runsRouter.delete('/', h((req) => {
   const r = db.prepare("DELETE FROM runs WHERE user_id = ? AND status NOT IN ('queued', 'running', 'waiting_approval')").run(req.user.id);

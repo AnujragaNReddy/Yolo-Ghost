@@ -16,7 +16,7 @@ export default function ApprovalsPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Approvals" subtitle="Risky steps wait here until you say yes. You can also answer from the phone." />
+      <PageHeader title="Approvals" subtitle="Consequential steps — sending, paying, deleting, pushing — always wait here for you. You can also answer from the phone." />
       {pending.length === 0 ? (
         <div className="empty"><ShieldCheck size={34} /><p>Nothing is waiting for you.</p></div>
       ) : (

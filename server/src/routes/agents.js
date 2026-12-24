@@ -1,15 +1,13 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
-import { TOOL_GROUPS } from '../engine/actions/index.js';
-import { publicAgent, publicRun, startRun } from '../engine/runner.js';
+import { allSkills, enabledSkillIds } from '../engine/skills/index.js';
+import { LEVELS, normLevel, publicAgent, publicRun, startRun } from '../engine/runner.js';
 import { fail, h, str } from './_util.js';
 
 const router = Router();
 router.use(requireAuth);
 
-const MODES = ['risky', 'always', 'trusted'];
-const groups = new Set(TOOL_GROUPS.map((g) => g.id));
 
 function clean(body, current = {}) {
   const b = { ...current, ...body };
@@ -21,9 +19,9 @@ function clean(body, current = {}) {
     description: str(b.description, 300),
     instructions: str(b.instructions, 8000),
     model: str(b.model, 100),
-    tools: JSON.stringify((Array.isArray(b.tools) ? b.tools : []).filter((t) => groups.has(t))),
-    approval_mode: MODES.includes(b.approvalMode) ? b.approvalMode : 'risky',
-    max_steps: Math.min(40, Math.max(1, Number(b.maxSteps) || 12)),
+    tools: JSON.stringify((Array.isArray(b.tools) ? b.tools : []).filter((t) => allSkills().some((s) => s.id === t))),
+    approval_mode: LEVELS.includes(b.approvalMode) ? b.approvalMode : normLevel(b.approvalMode),
+    max_steps: Math.min(60, Math.max(1, Number(b.maxSteps) || 12)),
   };
 }
 
@@ -35,7 +33,10 @@ const own = (req) => {
 
 router.get('/', h((req) => ({
   agents: db.prepare('SELECT * FROM agents WHERE user_id = ? ORDER BY updated_at DESC').all(req.user.id).map(publicAgent),
-  toolGroups: TOOL_GROUPS,
+  toolGroups: (() => {
+    const on = new Set(enabledSkillIds(req.user.id));
+    return allSkills().filter((s) => on.has(s.id)).map((s) => ({ id: s.id, label: s.name, description: s.description, icon: s.icon, color: s.color }));
+  })(),
 })));
 
 router.post('/', h((req, res) => {

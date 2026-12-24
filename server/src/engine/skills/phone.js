@@ -1,6 +1,8 @@
 import db from '../../db.js';
 import { devicesOnline, toDevices } from '../events.js';
 
+// Phone skill: messages to the user's own paired phone.
+
 /** Queue a message for the phone; sent now if one is connected, else on its next connect. */
 export async function sendToPhone(userId, title, message) {
   const now = Date.now();
@@ -16,13 +18,14 @@ export const phoneActions = [
   {
     name: 'phone.notify',
     label: 'Notify phone',
-    category: 'phone',
-    description: 'Show a notification on the paired Android phone.',
+    icon: 'Smartphone',
+    description: 'Show a notification on your own paired Android phone.',
     params: {
       title: { type: 'string', description: 'Notification title', required: true },
       message: { type: 'string', description: 'Notification text', required: true },
     },
-    risky: () => false,
+    // Only ever goes to the user's own phone: harmless.
+    effect: 'reversible',
     describe: (a) => `Notify phone: ${a.title}`,
     async run(a, ctx) {
       const title = String(a.title || 'Ghost').slice(0, 120);

@@ -1,7 +1,7 @@
 /**
  * Accepting Yolo-Auth tokens alongside this app's own.
  *
- * Unlike the other apps in this folder, ChatterBox already had a complete
+ * Unlike the other apps in this folder, Ghost (formerly ChatterBox) already had a complete
  * auth system — its own accounts, its own JWTs, its own socket handshake, and
  * people already signed in. So this does not replace any of it. A request may
  * carry either kind of token, and both resolve to the same local user row,

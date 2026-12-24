@@ -57,5 +57,26 @@ export function ghostApi(token) {
     pairCode: () => r('/devices/pair-code', { method: 'POST' }),
     removeDevice: (id) => r(`/devices/${id}`, { method: 'DELETE' }),
     deviceEvents: () => r('/devices/events'),
+
+    stopAll: () => r('/runs/stop-all', { method: 'POST' }),
+    undoRun: (id) => r(`/runs/${id}/undo`, { method: 'POST' }),
+    undoChanges: (id) => r(`/runs/${id}/undo`),
+
+    skills: () => r('/skills'),
+    setSkillEnabled: (id, enabled) => r(`/skills/${id}/enabled`, { method: 'PUT', body: { enabled } }),
+    saveSkillSettings: (id, body) => r(`/skills/${id}/settings`, { method: 'PUT', body }),
+    testSkill: (id) => r(`/skills/${id}/test`, { method: 'POST' }),
+    installSkill: (path) => r('/skills/install', { method: 'POST', body: { path } }),
+    uninstallSkill: (id) => r(`/skills/${id}`, { method: 'DELETE' }),
+
+    secrets: () => r('/secrets'),
+    setSecret: (name, value) => r(`/secrets/${encodeURIComponent(name)}`, { method: 'PUT', body: { value } }),
+    deleteSecret: (name) => r(`/secrets/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+
+    tasks: (q = {}) => r(`/tasks?${new URLSearchParams(q)}`),
+    today: () => r('/tasks/today'),
+    addTask: (body) => r('/tasks', { method: 'POST', body }),
+    updateTask: (id, body) => r(`/tasks/${id}`, { method: 'PATCH', body }),
+    deleteTask: (id) => r(`/tasks/${id}`, { method: 'DELETE' }),
   };
 }

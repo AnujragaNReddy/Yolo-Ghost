@@ -1,0 +1,67 @@
+{
+  "id": "bizreport",
+  "name": "Business reporting",
+  "version": "1.0.0",
+  "author": "Ghost examples",
+  "publisher": "Ghost examples",
+  "price": "Free",
+  "description": "Turns a sales or expenses CSV into a clear report: totals, top products or regions, month-by-month trend, and optional AI-written insights.",
+  "icon": "BarChart3",
+  "color": "#f97316",
+  "main": "main.js",
+  "permissions": ["files.read", "files.write", "ai"],
+  "actions": [
+    {
+      "name": "bizreport.sales_summary",
+      "label": "Sales report from CSV",
+      "icon": "BarChart3",
+      "description": "Read a CSV of sales (or expenses) and write a Markdown report with totals, a breakdown by a column like product or region, and a monthly trend.",
+      "effect": "reversible",
+      "params": {
+        "file": { "type": "string", "description": "CSV file path", "required": true },
+        "groupBy": { "type": "string", "description": "Column to break down by, e.g. product or region" },
+        "amountColumn": { "type": "string", "description": "Column with the amount (found automatically if blank)" },
+        "output": { "type": "string", "description": "Where to save the report (.md). Default: next to the CSV" },
+        "insights": { "type": "boolean", "description": "Add 3 AI-written insights" }
+      }
+    },
+    {
+      "name": "bizreport.kpis",
+      "label": "Quick KPIs from CSV",
+      "icon": "Gauge",
+      "description": "Read a CSV and return the headline numbers (rows, total, average, best and worst) without saving anything.",
+      "effect": "read",
+      "params": {
+        "file": { "type": "string", "description": "CSV file path", "required": true },
+        "amountColumn": { "type": "string", "description": "Column with the amount (found automatically if blank)" }
+      }
+    }
+  ],
+  "agentTemplates": [
+    {
+      "name": "Business Analyst",
+      "emoji": "📊",
+      "tools": ["bizreport", "files"],
+      "description": "Turns spreadsheets into reports.",
+      "instructions": "You turn business data into short, useful reports. List the folder to find CSV files, use Sales report from CSV, then explain the three most important findings in plain words.",
+      "example": "Make a sales report from Reports/sales.csv broken down by region, with insights."
+    }
+  ],
+  "workflowTemplates": [
+    {
+      "name": "Weekly sales report",
+      "description": "Every Monday morning: build the report from sales.csv and send the headline to your phone.",
+      "graph": {
+        "nodes": [
+          { "id": "t", "type": "trigger.schedule", "position": { "x": 60, "y": 160 }, "data": { "label": "Daily 09:00", "config": { "mode": "daily", "time": "09:00" } } },
+          { "id": "r", "type": "bizreport.sales_summary", "position": { "x": 350, "y": 160 }, "data": { "label": "Sales report", "config": { "file": "Reports/sales.csv", "groupBy": "product", "insights": true } } },
+          { "id": "n", "type": "phone.notify", "position": { "x": 640, "y": 160 }, "data": { "label": "Headline to phone", "config": { "title": "Sales report ready", "message": "{{nodes.r.headline}}" } } }
+        ],
+        "edges": [
+          { "id": "t-r", "source": "t", "target": "r" },
+          { "id": "r-n", "source": "r", "target": "n" }
+        ]
+      }
+    }
+  ]
+}

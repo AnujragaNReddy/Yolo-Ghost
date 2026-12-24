@@ -17,3 +17,9 @@
 .quick-card div { display: flex; flex-direction: column; }
 .quick-card span { color: var(--muted); font-size: 12.5px; }
 @media (max-width: 960px) { .tiles { grid-template-columns: repeat(2, 1fr); } .dash-cols { grid-template-columns: 1fr; } }
+
+.today-card { padding: 10px 14px; display: grid; gap: 2px; margin-bottom: 6px; }
+.today-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 13.5px; }
+.today-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-when { font-size: 12px; }
+.today-late { color: var(--err, #ef4444); }

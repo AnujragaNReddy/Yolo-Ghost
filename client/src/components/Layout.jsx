@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useMatch } from 'react-router-dom';
-import { Bot, Cpu, History, LayoutDashboard, LogOut, Settings, ShieldCheck, Smartphone, Workflow } from 'lucide-react';
+import { Bot, CirclePause, Cpu, History, LayoutDashboard, ListTodo, LogOut, OctagonX, Puzzle, Settings, ShieldCheck, Smartphone, Workflow } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useGhost } from '../context/GhostContext.jsx';
 import ThemeSwitcher from './common/ThemeSwitcher.jsx';
@@ -9,15 +9,18 @@ const NAV = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/agents', label: 'Agents', icon: Bot },
   { to: '/workflows', label: 'Workflows', icon: Workflow },
+  { to: '/tasks', label: 'Tasks', icon: ListTodo },
   { to: '/runs', label: 'History', icon: History },
   { to: '/approvals', label: 'Approvals', icon: ShieldCheck, badge: 'pending' },
+  { to: '/skills', label: 'Skills', icon: Puzzle },
   { to: '/devices', label: 'Phone', icon: Smartphone },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { pending, status, connected, toasts } = useGhost();
+  const { pending, status, connected, toasts, activeRuns, stopAll } = useGhost();
+  const paused = status?.settings?.automationsPaused;
   const ollama = status?.ollama;
   // The builder needs the room: the sidebar shrinks to icons there.
   const compact = Boolean(useMatch('/workflows/:id'));
@@ -42,6 +45,16 @@ export default function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          {activeRuns.size > 0 && (
+            <button className="btn danger stop-all" onClick={stopAll} title="Stop every running agent and workflow now">
+              <OctagonX size={16} /> <span>Stop all ({activeRuns.size})</span>
+            </button>
+          )}
+          {paused && (
+            <div className="sys-line paused-line" title="Triggers are paused in Settings">
+              <CirclePause size={14} /> <span>Automations paused</span>
+            </div>
+          )}
           <div className="sys-line" title={ollama?.running ? `Ollama ${ollama.version} · ${ollama.models.length} model(s)` : ollama?.error}>
             <Cpu size={14} />
             <span>Ollama</span>

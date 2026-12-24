@@ -49,7 +49,7 @@ export default function Inspector({ node, def, vars, models, agents, onChange, o
         <button className="btn ghost sm icon" title="Delete step" onClick={onDelete}><Trash2 size={14} /></button>
       </div>
       <p className="insp-desc muted">{def?.description}</p>
-      {def?.riskyAlways && <p className="insp-risk"><ShieldAlert size={13} /> Asks for approval before it runs (unless the workflow is trusted).</p>}
+      {def?.effectNote && <p className={`insp-risk fx-${def.effect}`}><ShieldAlert size={13} /> {def.effectNote}</p>}
 
       <div className="field">
         <label htmlFor="insp-label">Step name</label>

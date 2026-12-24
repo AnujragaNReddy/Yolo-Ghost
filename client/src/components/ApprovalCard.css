@@ -18,3 +18,15 @@
   .approval-actions { flex-direction: row; width: 100%; }
   .approval-actions .btn { flex: 1; }
 }
+
+.approval-effect { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 12.5px; flex-wrap: wrap; }
+.approval-plan {
+  margin: 8px 0 4px;
+  padding: 8px 10px 8px 26px;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  background: var(--bg-sunken, rgba(127, 127, 127, 0.08));
+  border-radius: 8px;
+}
