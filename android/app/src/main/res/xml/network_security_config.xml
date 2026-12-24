@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ghost runs on a computer on the same Wi-Fi, reached by its local address
+     over plain HTTP (there is no certificate for a 192.168.x.x address). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

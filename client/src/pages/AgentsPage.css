@@ -1,0 +1,30 @@
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.agent-card { padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color 0.15s; }
+.agent-card:hover { border-color: var(--border-strong); }
+.agent-head { display: flex; gap: 12px; align-items: flex-start; }
+.agent-emoji { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-3); display: grid; place-items: center; font-size: 22px; flex: none; }
+.agent-head h3 { font-size: 15.5px; }
+.agent-head p { margin: 2px 0 0; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.agent-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.agent-foot { display: flex; align-items: center; gap: 4px; margin-top: auto; }
+.agent-model { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.templates { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.agent-form-top { display: flex; gap: 12px; }
+.emoji-field { width: 72px; }
+.emoji-field .input { text-align: center; font-size: 18px; }
+.tool-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tool-pick, .mode-pick {
+  display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 11px 12px; border-radius: var(--radius);
+  border: 1px solid var(--border-strong); background: var(--surface-2); cursor: pointer; transition: 0.15s;
+}
+.tool-pick svg { color: var(--muted); margin-bottom: 2px; }
+.tool-pick span, .mode-pick span { font-size: 12px; color: var(--faint); }
+.tool-pick.on, .mode-pick.on { border-color: var(--accent); background: var(--accent-soft); }
+.tool-pick.on svg { color: var(--accent-strong); }
+.mode-picks { display: grid; gap: 6px; }
+.mode-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.mode-pick { position: relative; }
+.mode-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.examples { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; align-items: flex-start; }
+.example { height: auto; min-height: 28px; padding: 5px 10px; white-space: normal; text-align: left; font-weight: 500; }
+@media (max-width: 640px) { .tool-picks { grid-template-columns: 1fr; } }

@@ -1,0 +1,25 @@
+.dev-cols { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+.pair-card h3 { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+.pair-steps { padding-left: 18px; margin: 10px 0 14px; display: grid; gap: 4px; font-size: 13px; }
+.pair-steps code { background: var(--surface-3); padding: 0 5px; border-radius: 4px; color: var(--text); }
+.pair-label { font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin: 12px 0 6px; }
+.pair-url { padding: 7px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 5px; user-select: all; }
+.pair-code-row { display: flex; align-items: baseline; gap: 12px; }
+.pair-code { font-size: 34px; font-weight: 700; letter-spacing: 0.12em; color: var(--accent-strong); user-select: all; }
+.dev-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.dev-row > svg { color: var(--accent); }
+.events { overflow: hidden; }
+.event-row { display: flex; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); align-items: flex-start; }
+.event-row:last-child { border-bottom: 0; }
+.ev-share { color: #f472b6; margin-top: 2px; flex: none; }
+.ev-notif { color: #f59e0b; margin-top: 2px; flex: none; }
+.event-main { flex: 1; min-width: 0; }
+.event-title { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-text { font-size: 12.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.event-time { font-size: 12px; white-space: nowrap; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th { text-align: left; font-size: 11.5px; color: var(--faint); font-weight: 650; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table tr:last-child td { border-bottom: 0; }
+.table-wide { word-break: break-word; }
+@media (max-width: 900px) { .dev-cols { grid-template-columns: 1fr; } }

@@ -1,121 +1,97 @@
-# ChatterBox
+# Ghost — an AI that operates your digital world
 
-A real-time, WhatsApp-style chat app you run entirely on your own machine — free and open-source end to end, no paid services, no API keys, no cloud database.
+Ghost runs on your own computer. You create **agents** (instructions + tools), wire **workflows** on a visual canvas, and let them work with your **files**, a **browser** and your **Android phone**, all thinking with a **local AI model** through [Ollama](https://ollama.com). Anything risky waits for your **approval**, and every run is recorded step by step.
 
-## Stack (100% free/open-source)
+Nothing goes to the cloud: no API keys, no paid services.
 
-| Layer | Tech | Why |
-|---|---|---|
-| Frontend | React 18 + Vite | Fast dev server, no paid tooling |
-| Realtime | Socket.IO | WebSocket messaging with polling fallback |
-| Backend | Node.js + Express | Simple REST API for auth/history |
-| Database | Node's built-in `node:sqlite` | Zero install — no native build tools, no separate DB server, just a file on disk |
-| Auth | JWT + bcryptjs | Stateless auth, password hashing (pure JS, no native deps) |
-| Icons | lucide-react (MIT) | |
+## What's in the MVP
 
-Nothing here requires a credit card, an account, or an internet connection once installed.
+| | |
+|---|---|
+| **AI agents** | Name, instructions, tools (files / browser / phone), model, approval rule, step limit. Hand one a task and watch it work: it plans, calls tools, reads the results, and reports back. Starter templates: File Organizer, Web Researcher, Phone Assistant. |
+| **Visual workflow builder** | Drag steps onto a canvas and connect them. Triggers: manual, schedule, new file in a folder, phone notification, shared from phone. Steps: Ask AI, Run agent, file and browser actions, notify phone, if/else, compose text, wait. Fill fields with values from earlier steps (`{{trigger.text}}`, `{{nodes.read1.text}}`). Five starter templates. |
+| **Local file automation** | List, read, write, create folders, copy, move, delete — one file or every match of a pattern like `*.pdf`. Only inside the folders you allow in Settings. |
+| **Browser automation** | Opens your installed Chrome (or Edge) with its own Ghost profile: open pages, read text or links, type, click, press keys, screenshot. Web addresses only. |
+| **Android companion** | Forwards phone notifications (with an app exclusion list) and "Share → Ghost" from any app; shows Ghost's messages; approve or reject from a notification. |
+| **History & approvals** | Every run with its steps, inputs, outputs, screenshots and timing, live as it happens. Risky steps pause until you approve on the web or the phone. |
 
-## Features
+### What counts as risky
 
-- Username/password accounts (JWT sessions)
-- 1:1 direct messages **and** group chats
-- Real-time delivery via Socket.IO
-- Typing indicators
-- Online/offline presence + "last seen"
-- Read receipts (double blue tick, WhatsApp-style)
-- Unread message badges
-- Emoji picker
-- **6 switchable themes**: Classic (WhatsApp green), Midnight (dark/OLED), Aurora (glass/gradient), Retro (Y2K messenger blue), Neon (cyberpunk), Sunset (warm gradient) — picked from the palette icon, persisted per-browser
-- Responsive layout (mobile-friendly)
+With the default rule (**Ask for risky steps**), Ghost asks before it:
+moves or deletes files, overwrites an existing file, clicks in the browser, or presses a key (both can submit or buy).
+Reading, listing, opening pages, typing into a field, creating new files and notifying your phone run freely.
+Per agent or workflow you can switch to **Ask for every action** or **Trusted — never ask**.
 
-## Project layout
+## Run it
 
-```
-whatsapp-clone/
-  server/     Express + Socket.IO + SQLite backend
-  client/     React + Vite frontend
-```
+You need [Node.js](https://nodejs.org) 22.9 or newer, Chrome or Edge, and Ollama.
 
-## Running it
+**1. Local AI.** Install Ollama from [ollama.com/download](https://ollama.com/download), then pull a model that supports tool calling:
 
-You need [Node.js](https://nodejs.org) 22.5+ (24.x recommended — this project uses Node's built-in SQLite module). Check with `node -v`.
-
-**1. Start the backend** (in one terminal):
 ```bash
-cd server
-npm install
-npm run dev
+ollama pull llama3.1        # ~5 GB, good default
+# or a smaller one: ollama pull qwen2.5:3b
 ```
-Runs on http://localhost:4000. A SQLite file is created at `server/data/chatterbox.db` on first run.
 
-**2. Start the frontend** (in a second terminal):
+**2. Install.**
+
 ```bash
-cd client
-npm install
-npm run dev
+cd server && npm install
+cd ../client && npm install
 ```
-Runs on http://localhost:5173 — open that in your browser.
 
-**3. Try it out**: register two different accounts in two browser windows (or one normal + one incognito), start a chat between them, and send messages back and forth to see real-time delivery, typing indicators, and read receipts.
+**3. Use it (one process).** Build the web app once, then start the server; it serves the app too:
 
-A few demo accounts already exist from development testing (username / password): `alice` / `pass123`, `bob` / `pass123`, `carol` / `pass123`. Delete `server/data/chatterbox.db` any time to start with a clean database.
-
-## Configuration (optional)
-
-The server reads optional environment variables (all have sane local defaults, nothing required):
-
-- `PORT` — server port (default `4000`)
-- `JWT_SECRET` — signing secret for auth tokens (default is a dev placeholder — set your own if you ever deploy this beyond your machine)
-- `CLIENT_ORIGIN` — allowed CORS origin (default `http://localhost:5173`)
-
-In development, the client talks to the backend through Vite's dev proxy (`/api` and `/socket.io` → `http://localhost:4000`, configured in `client/vite.config.js`) so both run on their own ports with no CORS setup needed. In production the server serves the built client itself, so they share one origin automatically. Set `VITE_API_URL` only if you ever split the API onto a separate domain from the frontend.
-
-## Deploying to Render (free, no card required)
-
-Render's free tier needs no payment method at all, and reuses the exact same [Dockerfile](Dockerfile) already in this repo — one image builds the React app and bundles it into the Node server, so the server serves the API, Socket.IO, and the frontend all from one origin.
-
-**The one real tradeoff:** Render's free tier has no persistent disk. The SQLite file lives inside the container's ephemeral filesystem, so it can be wiped on a redeploy or an underlying host restart. Fine for a personal/demo chat app; if you outgrow that, swap in a free hosted Postgres later (Render, Neon, and Supabase all offer one).
-
-**One-time setup:**
-
-1. Push this project to a GitHub repo (Render deploys from git — see commands below if you haven't done this yet).
-2. Sign up at https://render.com with GitHub — no card needed.
-3. In the Render dashboard: **New +** → **Blueprint** → pick your repo. Render auto-detects [render.yaml](render.yaml) in this repo and configures the service from it.
-4. Before deploying, edit [render.yaml](render.yaml): change `name: chatterbox-changeme` to something unique, and update `CLIENT_ORIGIN` to match — it must equal `https://<your-chosen-name>.onrender.com` so Socket.IO's CORS check accepts your own frontend. `JWT_SECRET` is auto-generated by Render, nothing to do there.
-5. Click **Apply** / **Deploy**. Render builds the Dockerfile and gives you a URL — visit `https://<your-name>.onrender.com`.
-
-**Pushing to GitHub** (from inside `whatsapp-clone/`, if you haven't already):
 ```bash
-git init
-git add .
-git commit -m "Initial commit"
+cd client && npm run build
+cd ../server && npm start
 ```
-Then create an empty repo at https://github.com/new (don't initialize it with a README), and:
+
+Open http://localhost:4000 and create your account. The first account can be made from anywhere; after that only from this computer.
+
+**Or develop it (two terminals):** `cd server && npm run dev` and `cd client && npm run dev`, then open http://localhost:5173.
+
+Settings are optional; see [server/.env.example](server/.env.example) (copy to `server/.env`).
+By default Ghost may only touch `GhostFiles` in your home folder. Add folders in **Settings**.
+
+## The Android app
+
+The companion app lives in [android/](android). Build it with Android Studio, or:
+
 ```bash
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git branch -M main
-git push -u origin main
+cd android
+./gradlew assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**Redeploying later:** just `git push` — Render auto-deploys on every push to the connected branch.
+Install the APK on your phone, then:
 
-**Heads up on free-tier behavior:** Render's free web services spin down after ~15 minutes of no traffic and take 30-60 seconds to wake back up on the next request (slower than Fly's near-instant resume, since Render's free tier fully stops the container rather than suspending it). That's the price of not needing a card — acceptable for a personal chat app, just don't expect instant responses after it's been idle.
+1. Phone and computer on the **same Wi-Fi**. On Windows, allow Node.js through the firewall for private networks.
+2. In Ghost on the computer: **Phone → Show a pairing code**.
+3. In the app: type the computer's address (shown on that page, e.g. `192.168.1.20:4000`), the 6-digit code, and press **Pair**.
+4. Turn on **notification access** when the app asks. That lets Ghost see notifications and keeps the live connection open for approvals.
 
-### Alternative: Fly.io (faster, but needs a card on file)
+Use **Never forward from** in the app to keep banking or one-time-code apps out.
 
-Fly's free allowance is more generous in practice (persistent volume for your SQLite file that survives redeploys, and near-instant wake from idle instead of Render's 30-60s cold start) — but Fly now requires a payment method on file for every new org before it'll assign machines, even within the free quota. The [fly.toml](fly.toml) in this repo is already set up if you want to switch later:
+## How it fits together
 
-1. Add a payment method at https://fly.io/dashboard, then `fly auth login`.
-2. Pick a globally-unique app name and put it in `fly.toml` (`app = "..."`).
-3. `fly volumes create chatterbox_data --region iad --size 1` (match region to `primary_region` in fly.toml).
-4. `fly secrets set JWT_SECRET="$(openssl rand -hex 32)" CLIENT_ORIGIN="https://<app>.fly.dev"`
-5. `fly deploy`
+```
+client/   React + Vite web app (React Flow canvas for the builder)
+server/   Express + Socket.IO + SQLite (node:sqlite)
+  src/engine/
+    runner.js     runs workflows and agents, records steps, pauses for approval
+    nodes.js      the step catalogue the builder draws from
+    triggers.js   schedules, folder watchers, phone events
+    ollama.js     local model calls (tool calling)
+    actions/      files, browser (playwright-core), phone
+android/  Kotlin companion: notification listener, share target, approvals
+```
 
-## Adding another theme
+Data lives in `server/data/` (database, login key, Ghost's browser profile). Delete that folder to start fresh.
 
-Every theme is just a block of CSS custom properties in [client/src/themes/themes.css](client/src/themes/themes.css) selected by `[data-theme="yourtheme"]`. Add a new block there, then register it in the `THEMES` array in [client/src/context/ThemeContext.jsx](client/src/context/ThemeContext.jsx) so it shows up in the theme switcher.
+## Security notes
 
-## Notes
-
-- `npm audit` on the client flags moderate advisories in `vite`/`esbuild` (dev-server-only, not exploitable outside actively browsing to a malicious site while the dev server runs) and `react-router` (open-redirect edge case unrelated to how this app uses it). Both are dev-time-only concerns for a localhost app; fixing them requires major version upgrades (Vite 6→8, React Router 6→7) which weren't done here to avoid destabilizing the build — upgrade at your convenience with `npm audit fix --force` in `client/`.
-- `node:sqlite` is still marked experimental by Node.js (you'll see a one-line warning in the server console) — it's stable enough for local/personal use here, but if you ever need a hardened production deployment, swap `server/src/db.js` for `better-sqlite3` (same API shape) or Postgres.
+- Ghost listens on your local network so the phone can reach it. Set `HOST=127.0.0.1` if you won't pair a phone.
+- Pairing codes last 10 minutes and are single use; a phone can be removed at any time in **Phone**.
+- File access is limited to the allowed folders (paths and links that lead outside are refused); whole drives can't be allowed.
+- Browser steps accept only `http`/`https` addresses.
+- Phone traffic is plain HTTP on your Wi-Fi. Don't pair over untrusted networks.

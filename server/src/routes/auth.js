@@ -7,6 +7,20 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
+// Ghost can reach this computer's files and browser and listens on the local
+// network for the phone. So: the first account is open; after that, new
+// accounts can only be made from this computer itself.
+const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+
+// Slow down password guessing from the network.
+const failures = new Map();
+function tooMany(ip) {
+  const now = Date.now();
+  const list = (failures.get(ip) || []).filter((t) => now - t < 15 * 60e3);
+  failures.set(ip, list);
+  return list.length >= 10;
+}
+
 function toPublicUser(row) {
   return {
     id: row.id,
@@ -33,8 +47,13 @@ router.post('/register', (req, res) => {
   if (!/^[a-z0-9_.]{3,20}$/.test(cleanUsername)) {
     return res.status(400).json({ error: 'Username must be 3-20 chars: letters, numbers, dot, underscore' });
   }
-  if (String(password).length < 4) {
-    return res.status(400).json({ error: 'Password must be at least 4 characters' });
+  if (String(password).length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+
+  const anyUser = db.prepare('SELECT id FROM users LIMIT 1').get();
+  if (anyUser && !isLocal(req)) {
+    return res.status(403).json({ error: 'New accounts can only be created on the computer running Ghost.' });
   }
 
   const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(cleanUsername);
@@ -55,9 +74,11 @@ router.post('/login', (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password) return res.status(400).json({ error: 'username and password are required' });
 
+  if (tooMany(req.socket.remoteAddress)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   const cleanUsername = String(username).trim().toLowerCase();
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(cleanUsername);
   if (!user || !bcrypt.compareSync(String(password), user.password_hash)) {
+    failures.get(req.socket.remoteAddress).push(Date.now());
     return res.status(401).json({ error: 'Invalid username or password' });
   }
 

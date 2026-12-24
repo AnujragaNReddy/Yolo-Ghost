@@ -3,14 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ChatterBox</title>
+    <meta name="theme-color" content="#0b0c11" />
+    <link rel="icon" href="/ghost.svg" type="image/svg+xml" />
+    <title>Ghost</title>
     <script>
       (function () {
         try {
-          var theme = localStorage.getItem('chatterbox.theme') || 'classic';
+          var theme = localStorage.getItem('ghost.theme') || 'phantom';
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'classic');
+          document.documentElement.setAttribute('data-theme', 'phantom');
         }
       })();
     </script>
