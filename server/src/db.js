@@ -35,7 +35,7 @@ db.exec(`
     instructions TEXT DEFAULT '',
     model TEXT DEFAULT '',
     tools TEXT NOT NULL DEFAULT '[]',
-    approval_mode TEXT NOT NULL DEFAULT 'risky',
+    approval_mode TEXT NOT NULL DEFAULT 'reversible',
     max_steps INTEGER NOT NULL DEFAULT 12,
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
@@ -48,7 +48,7 @@ db.exec(`
     description TEXT DEFAULT '',
     graph TEXT NOT NULL DEFAULT '{"nodes":[],"edges":[]}',
     enabled INTEGER NOT NULL DEFAULT 0,
-    approval_mode TEXT NOT NULL DEFAULT 'risky',
+    approval_mode TEXT NOT NULL DEFAULT 'reversible',
     last_fired_at INTEGER DEFAULT 0,
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
@@ -140,6 +140,77 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_steps_run ON run_steps(run_id, id);
   CREATE INDEX IF NOT EXISTS idx_approvals_user ON approvals(user_id, status);
   CREATE INDEX IF NOT EXISTS idx_events_user ON device_events(user_id, id DESC);
+`);
+
+// Added with skills, approval levels and undo.
+db.exec(`
+  -- Passwords and keys Ghost types for you. Stored encrypted; AI never sees them.
+  CREATE TABLE IF NOT EXISTS secrets (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    value TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, name)
+  );
+
+  -- What each reversible action changed, so a run can be undone.
+  CREATE TABLE IF NOT EXISTS undo_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    run_id INTEGER NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    step_id INTEGER,
+    skill TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    data TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    undone_at INTEGER,
+    undo_error TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    priority TEXT NOT NULL DEFAULT 'normal',
+    status TEXT NOT NULL DEFAULT 'open',
+    due_at INTEGER,
+    remind_at INTEGER,
+    reminded_at INTEGER,
+    source TEXT NOT NULL DEFAULT 'manual',
+    run_id INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    done_at INTEGER
+  );
+
+  -- Which skills each person has switched on, and their settings.
+  CREATE TABLE IF NOT EXISTS user_skills (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    skill_id TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    settings TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (user_id, skill_id)
+  );
+
+  -- Last seen text of watched web pages.
+  CREATE TABLE IF NOT EXISTS page_snapshots (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    text TEXT NOT NULL,
+    checked_at INTEGER NOT NULL,
+    changed_at INTEGER,
+    PRIMARY KEY (user_id, key)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_undo_run ON undo_log(run_id, id);
+  CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(user_id, status, due_at);
+
+  -- Approval modes became levels: read / reversible / ask.
+  UPDATE agents SET approval_mode = 'reversible' WHERE approval_mode IN ('risky', 'trusted');
+  UPDATE agents SET approval_mode = 'ask' WHERE approval_mode = 'always';
+  UPDATE workflows SET approval_mode = 'reversible' WHERE approval_mode IN ('risky', 'trusted');
+  UPDATE workflows SET approval_mode = 'ask' WHERE approval_mode = 'always';
 `);
 
 export const json = (text, fallback = null) => {

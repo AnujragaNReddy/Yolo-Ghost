@@ -2,14 +2,14 @@ import { Router } from 'express';
 import db, { json } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { isTrigger, validateGraph } from '../engine/nodes.js';
-import { publicRun, startRun } from '../engine/runner.js';
+import { publicRun, startRun, normLevel } from '../engine/runner.js';
 import { refreshWatchers } from '../engine/triggers.js';
 import { fail, h, str } from './_util.js';
 
 const router = Router();
 router.use(requireAuth);
 
-const MODES = ['risky', 'always', 'trusted'];
+const MODES = ['read', 'reversible', 'ask'];
 
 function publicWorkflow(w, lastRun) {
   const graph = json(w.graph, { nodes: [], edges: [] });
@@ -66,7 +66,7 @@ router.post('/', h((req, res) => {
     edges: [],
   };
   const r = db.prepare('INSERT INTO workflows (user_id, name, description, graph, approval_mode) VALUES (?, ?, ?, ?, ?)').run(
-    req.user.id, name, str(b.description, 500), JSON.stringify(graph), MODES.includes(b.approvalMode) ? b.approvalMode : 'risky'
+    req.user.id, name, str(b.description, 500), JSON.stringify(graph), MODES.includes(b.approvalMode) ? b.approvalMode : normLevel(b.approvalMode)
   );
   res.status(201);
   return { workflow: publicWorkflow(db.prepare('SELECT * FROM workflows WHERE id = ?').get(r.lastInsertRowid)) };
@@ -88,7 +88,7 @@ router.put('/:id', h(async (req) => {
     str(b.description ?? w.description, 500),
     JSON.stringify(graph),
     enabled ? 1 : 0,
-    MODES.includes(b.approvalMode) ? b.approvalMode : w.approval_mode,
+    MODES.includes(b.approvalMode) ? b.approvalMode : b.approvalMode ? normLevel(b.approvalMode) : w.approval_mode,
     w.id
   );
   await refreshWatchers();

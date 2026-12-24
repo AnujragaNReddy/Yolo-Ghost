@@ -10,7 +10,7 @@ const STORAGE_KEY = 'ghost.auth';
 // account, so the shape stored here is unchanged.
 const AUTH_URL = (import.meta.env.VITE_AUTH_URL || '').replace(/\/$/, '');
 
-// A ChatterBox token lasts 30 days. A Yolo-Auth access token lasts 15
+// A Ghost token lasts 30 days. A Yolo-Auth access token lasts 15
 // minutes, so one has to be renewed and the other does not — without this a
 // Google session would stop working mid-conversation, and the first sign that
 // anything was wrong would be messages failing to send.
@@ -154,7 +154,7 @@ export function AuthProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep a Google session alive while the tab is open. A ChatterBox token
+  // Keep a Google session alive while the tab is open. A Ghost token
   // lasts 30 days and needs none of this; a Yolo-Auth one lasts 15 minutes.
   useEffect(() => {
     if (auth?.provider !== 'yolo-auth' || !auth?.refreshToken) return undefined;

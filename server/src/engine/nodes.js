@@ -1,4 +1,4 @@
-import { ACTIONS } from './actions/index.js';
+import { allSkills, enabledSkillIds } from './skills/index.js';
 
 // What the visual builder offers. Fields are plain descriptions so the web
 // app can draw each node's settings form without knowing the node.
@@ -32,7 +32,7 @@ const TRIGGERS = [
       { key: 'minutes', label: 'Minutes', kind: 'number', default: 60, showIf: { mode: 'every' } },
       { key: 'time', label: 'Time (24h)', kind: 'text', placeholder: '09:00', default: '09:00', showIf: { mode: 'daily' } },
     ],
-    vars: ['trigger.time'],
+    vars: ['trigger.time', 'trigger.date'],
   },
   {
     type: 'trigger.file',
@@ -55,6 +55,18 @@ const TRIGGERS = [
       { key: 'contains', label: 'Text contains', kind: 'text', placeholder: 'blank = any text' },
     ],
     vars: ['trigger.app', 'trigger.appName', 'trigger.title', 'trigger.text'],
+  },
+  {
+    type: 'trigger.webchange',
+    label: 'Website changes',
+    icon: 'Radar',
+    description: 'Checks a web page (or one part of it, like a price) every few minutes and starts when it changes.',
+    fields: [
+      { key: 'url', label: 'Page', kind: 'text', placeholder: 'https://…' },
+      { key: 'selector', label: 'Only this part (CSS selector, optional)', kind: 'text', placeholder: '.price' },
+      { key: 'minutes', label: 'Check every (minutes, at least 5)', kind: 'number', default: 30 },
+    ],
+    vars: ['trigger.url', 'trigger.addedText', 'trigger.removedText', 'trigger.after', 'trigger.before'],
   },
   {
     type: 'trigger.share',
@@ -121,39 +133,58 @@ const LOGIC = [
   },
 ];
 
-const ICONS = {
-  'file.list': 'FolderSearch', 'file.read': 'FileText', 'file.write': 'FilePen', 'file.mkdir': 'FolderPlus',
-  'file.copy': 'Copy', 'file.move': 'FolderOutput', 'file.delete': 'Trash2',
-  'browser.open': 'Globe', 'browser.read': 'ScanText', 'browser.fill': 'TextCursorInput', 'browser.click': 'MousePointerClick',
-  'browser.press': 'Keyboard', 'browser.screenshot': 'Camera', 'phone.notify': 'Smartphone',
+const EFFECT_NOTE = {
+  read: 'Only reads — never changes anything.',
+  reversible: 'Changes things that can be undone from the run page.',
+  consequential: 'Always asks for approval before it runs, at every approval level.',
 };
 
-const actionNodes = ACTIONS.map((a) => ({
-  type: a.name,
-  label: a.label,
-  icon: ICONS[a.name] || 'Zap',
-  description: a.description,
-  action: true,
-  riskyAlways: a.risky.length === 0 && a.risky() === true,
-  fields: Object.entries(a.params).map(([key, p]) => ({
+function fieldOf(key, p) {
+  let kind = 'text';
+  if (p.type === 'boolean') kind = 'boolean';
+  else if (p.options) kind = 'select';
+  else if (p.type === 'number') kind = 'number';
+  else if (['content', 'message', 'body', 'text', 'prompt'].includes(key)) kind = 'textarea';
+  return {
     key,
-    label: key[0].toUpperCase() + key.slice(1),
-    kind: p.type === 'boolean' ? 'boolean' : key === 'content' || key === 'message' ? 'textarea' : 'text',
+    label: key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()),
+    kind,
     help: p.description,
     required: Boolean(p.required),
-  })),
-}));
+    ...(p.options ? { options: [{ value: '', label: '(default)' }, ...p.options.map((o) => ({ value: o, label: o }))] } : {}),
+  };
+}
 
-export const NODE_GROUPS = [
-  { id: 'trigger', label: 'Triggers', nodes: TRIGGERS },
-  { id: 'ai', label: 'AI', nodes: AI },
-  { id: 'files', label: 'Files', nodes: actionNodes.filter((n) => n.type.startsWith('file.')) },
-  { id: 'browser', label: 'Browser', nodes: actionNodes.filter((n) => n.type.startsWith('browser.')) },
-  { id: 'phone', label: 'Phone', nodes: actionNodes.filter((n) => n.type.startsWith('phone.')) },
-  { id: 'logic', label: 'Logic', nodes: LOGIC },
-];
+const actionNode = (skill, a) => ({
+  type: a.name,
+  label: a.label,
+  icon: a.icon || 'Zap',
+  description: a.description,
+  action: true,
+  skill: skill.id,
+  effect: typeof a.effect === 'string' ? a.effect : 'depends',
+  effectNote: typeof a.effect === 'string' ? EFFECT_NOTE[a.effect] : 'Usually runs freely; asks first when it would buy, send, submit or overwrite.',
+  riskyAlways: a.effect === 'consequential',
+  fields: Object.entries(a.params || {}).map(([key, p]) => fieldOf(key, p)),
+});
 
-export const NODE_TYPES = new Map(NODE_GROUPS.flatMap((g) => g.nodes).map((n) => [n.type, n]));
+/** What the builder offers this person: triggers, AI, one group per enabled skill, logic. */
+export function nodeGroups(userId = null) {
+  const on = userId == null ? null : new Set(enabledSkillIds(userId));
+  const skills = allSkills().filter((s) => !on || on.has(s.id));
+  return [
+    { id: 'trigger', label: 'Triggers', color: '#f59e0b', nodes: TRIGGERS },
+    { id: 'ai', label: 'AI', color: '#a78bfa', nodes: AI },
+    ...skills.map((s) => ({ id: s.id, label: s.name, color: s.color, icon: s.icon, nodes: s.actions.map((a) => actionNode(s, a)) })),
+    { id: 'logic', label: 'Logic', color: '#94a3b8', nodes: LOGIC },
+  ];
+}
+
+/** Every node type that exists (enabled or not), for checking saved workflows. */
+export function nodeTypes() {
+  return new Map(nodeGroups().flatMap((g) => g.nodes).map((n) => [n.type, n]));
+}
+
 export const isTrigger = (type) => String(type).startsWith('trigger.');
 
 /** Problems that would stop a workflow from running. Empty array = fine. */
@@ -164,7 +195,8 @@ export function validateGraph(graph) {
   const triggers = nodes.filter((n) => isTrigger(n.type));
   if (triggers.length === 0) problems.push('Add a trigger to start the workflow.');
   if (triggers.length > 1) problems.push('Use only one trigger per workflow.');
-  for (const n of nodes) if (!NODE_TYPES.has(n.type)) problems.push(`Unknown step type ${n.type}.`);
+  const types = nodeTypes();
+  for (const n of nodes) if (!types.has(n.type)) problems.push(`Unknown step type ${n.type} (is its skill installed?).`);
   const ids = new Set(nodes.map((n) => n.id));
   for (const e of edges) if (!ids.has(e.source) || !ids.has(e.target)) problems.push('A connection points to a missing step.');
   if (topoOrder(nodes, edges) === null) problems.push('Connections form a loop. Workflows must flow one way.');

@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, CirclePause, CircleSlash, CircleX, Hand, LoaderCircle } from 'lucide-react';
+import { CircleCheck, CircleDashed, CirclePause, CircleSlash, CircleX, Hand, LoaderCircle, Lock } from 'lucide-react';
 
 const MAP = {
   queued: ['', CircleDashed, 'Queued'],
@@ -12,6 +12,7 @@ const MAP = {
   cancelled: ['', CirclePause, 'Cancelled'],
   expired: ['', CirclePause, 'Expired'],
   pending: ['warn', Hand, 'Pending'],
+  blocked: ['err', Lock, 'Blocked (read-only)'],
 };
 
 export default function StatusBadge({ status, compact = false }) {

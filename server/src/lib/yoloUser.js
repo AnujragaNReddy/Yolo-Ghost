@@ -1,5 +1,5 @@
 /**
- * Mapping a Yolo-Auth identity onto a local ChatterBox account.
+ * Mapping a Yolo-Auth identity onto a local Ghost account.
  *
  * Every conversation, membership and message in this app is keyed on
  * users.id. A Google sign-in that produced only a set of claims would be a
@@ -66,7 +66,7 @@ function freeUsername(email) {
  *
  * Matching is on email, and only when the token says it is verified. Google
  * marks unverified addresses, and matching on one would let someone who can
- * claim an address take over the ChatterBox account that uses it.
+ * claim an address take over the Ghost account that uses it.
  */
 export function resolveLocalUser(claims) {
   ensureColumns();

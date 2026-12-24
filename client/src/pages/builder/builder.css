@@ -120,3 +120,4 @@
 }
 .canvas .react-flow__attribution { background: transparent; opacity: 0.55; }
 .canvas .react-flow__attribution a { color: var(--faint); }
+.insp-risk.fx-read { color: var(--ok, #22c55e); } .insp-risk.fx-reversible, .insp-risk.fx-depends { color: var(--text-3, #94a3b8); }

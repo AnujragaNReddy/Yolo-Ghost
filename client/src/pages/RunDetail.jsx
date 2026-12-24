@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronRight, CirclePause, ExternalLink, Workflow, Bot } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, CirclePause, ExternalLink, Undo2, Workflow, Bot } from 'lucide-react';
 import ApprovalCard from '../components/ApprovalCard.jsx';
 import Icon, { GROUP_COLORS, groupOf } from '../components/Icon.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -11,9 +11,7 @@ import './RunDetail.css';
 
 const ICON_BY_TYPE = {
   agent: 'Ghost', 'ai.prompt': 'Sparkles', 'logic.condition': 'GitBranch', 'logic.text': 'Type', 'logic.delay': 'Timer',
-  'trigger.manual': 'Play', 'trigger.schedule': 'Clock', 'trigger.file': 'FolderInput', 'trigger.notification': 'BellRing', 'trigger.share': 'Share2',
-  'file.list': 'FolderSearch', 'file.read': 'FileText', 'file.write': 'FilePen', 'file.mkdir': 'FolderPlus', 'file.copy': 'Copy', 'file.move': 'FolderOutput', 'file.delete': 'Trash2',
-  'browser.open': 'Globe', 'browser.read': 'ScanText', 'browser.fill': 'TextCursorInput', 'browser.click': 'MousePointerClick', 'browser.press': 'Keyboard', 'browser.screenshot': 'Camera', 'phone.notify': 'Smartphone',
+  'trigger.manual': 'Play', 'trigger.schedule': 'Clock', 'trigger.file': 'FolderInput', 'trigger.notification': 'BellRing', 'trigger.share': 'Share2', 'trigger.webchange': 'Radar',
 };
 
 function Value({ value }) {
@@ -30,6 +28,7 @@ function Value({ value }) {
 }
 
 function Step({ step, children, depth = 0 }) {
+  const { nodeType } = useGhost();
   const [open, setOpen] = useState(step.status === 'failed' || step.type === 'agent' || step.type === 'browser.screenshot');
   const color = GROUP_COLORS[groupOf(step.type)];
   const hasBody = step.input || step.output || step.error;
@@ -38,7 +37,7 @@ function Step({ step, children, depth = 0 }) {
     <li className={`step s-${step.status}`} style={{ '--c': color }}>
       <div className="step-line" />
       <button className="step-head" onClick={() => hasBody && setOpen((o) => !o)} aria-expanded={open}>
-        <span className="step-dot"><Icon name={ICON_BY_TYPE[step.type]} size={14} /></span>
+        <span className="step-dot"><Icon name={ICON_BY_TYPE[step.type] || nodeType(step.type)?.icon} size={14} /></span>
         <span className="step-name">
           <span>{step.label}</span>
           <span className="faint mono step-type">{step.type}{step.nodeId ? ` · ${step.nodeId}` : ''}</span>
@@ -117,6 +116,17 @@ export default function RunDetail() {
     await api.cancelRun(run.id).catch((e) => toast(e.message, 'err'));
   }
 
+  async function undo() {
+    if (!window.confirm(`Undo the ${run.undoable} change(s) this run made? Moved files go back, new files go to Ghost's trash, replaced files are restored.`)) return;
+    try {
+      const r = await api.undoRun(run.id);
+      toast(r.failed ? `Undid ${r.undone}; ${r.failed} could not be undone: ${r.results.filter((x) => !x.ok).map((x) => x.error).join('; ')}` : `Undid ${r.undone} change(s).`, r.failed ? 'warn' : 'ok', 8000);
+      load();
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
   return (
     <div className="page run-detail">
       <Link to="/runs" className="back-link"><ArrowLeft size={14} /> History</Link>
@@ -131,6 +141,7 @@ export default function RunDetail() {
         </div>
         <StatusBadge status={run.status} />
         {active && <button className="btn danger sm" onClick={cancel}><CirclePause size={14} /> Stop</button>}
+        {!active && run.undoable > 0 && <button className="btn sm" onClick={undo} title="Reverse what this run changed"><Undo2 size={14} /> Undo {run.undoable} change{run.undoable === 1 ? '' : 's'}</button>}
       </header>
 
       {pending.length > 0 && <div className="grid" style={{ marginBottom: 16 }}>{pending.map((a) => <ApprovalCard key={a.id} approval={a} showRun={false} />)}</div>}

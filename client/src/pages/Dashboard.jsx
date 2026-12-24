@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Bot, CircleAlert, CircleCheck, Cpu, Hand, Smartphone, Workflow } from 'lucide-react';
+import { Activity, Bot, CalendarClock, CircleAlert, CircleCheck, Cpu, Hand, ListTodo, Puzzle, Smartphone, Workflow } from 'lucide-react';
 import { PageHeader } from '../components/Layout.jsx';
 import ApprovalCard from '../components/ApprovalCard.jsx';
 import RunList from '../components/RunList.jsx';
@@ -19,8 +19,12 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { api, pending, status } = useGhost();
   const [stats, setStats] = useState(null);
+  const [today, setToday] = useState(null);
 
   const load = useCallback(() => api.runStats().then(setStats).catch(() => {}), [api]);
+  const loadToday = useCallback(() => api.today().then(setToday).catch(() => {}), [api]);
+  useEffect(() => { loadToday(); }, [loadToday]);
+  useSocketEvent('task:update', loadToday);
   useEffect(() => { load(); }, [load]);
   useSocketEvent('run:update', useCallback((r) => {
     if (!['queued', 'running'].includes(r.status)) load();
@@ -65,6 +69,18 @@ export default function Dashboard() {
           <RunList limit={8} empty={<>Nothing has run yet. <Link to="/agents">Give an agent a task</Link> or <Link to="/workflows">build a workflow</Link>.</>} />
         </div>
         <div>
+          <h2 className="section-title"><ListTodo size={14} /> Today <span className="spacer" /><Link to="/tasks" className="see-all">Tasks →</Link></h2>
+          <div className="card today-card">
+            {!today ? <div className="faint">Loading…</div> : [...today.overdue, ...today.today].length === 0 ? (
+              <div className="faint">Nothing due today{today.upcoming.length ? ` · ${today.upcoming.length} coming up` : ''}. <Link to="/tasks">Add a task</Link></div>
+            ) : [...today.overdue.map((t) => ({ ...t, late: true })), ...today.today].slice(0, 6).map((t) => (
+              <div key={t.id} className="today-row">
+                <CalendarClock size={14} className={t.late ? 'today-late' : 'faint'} />
+                <span className="today-title">{t.title}</span>
+                <span className={`faint today-when${t.late ? ' today-late' : ''}`}>{t.late ? 'overdue' : new Date(t.dueAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span>
+              </div>
+            ))}
+          </div>
           <h2 className="section-title">Get going</h2>
           <div className="quick">
             <Link to="/agents" className="quick-card card">
@@ -78,6 +94,10 @@ export default function Dashboard() {
             <Link to="/devices" className="quick-card card">
               <Smartphone size={20} />
               <div><strong>Pair your phone</strong><span>Notifications and shares start workflows; approve from anywhere.</span></div>
+            </Link>
+            <Link to="/skills" className="quick-card card">
+              <Puzzle size={20} />
+              <div><strong>Connect skills</strong><span>Email, developer tools, Android, and skills made by others.</span></div>
             </Link>
             <Link to="/settings" className="quick-card card">
               <Cpu size={20} />

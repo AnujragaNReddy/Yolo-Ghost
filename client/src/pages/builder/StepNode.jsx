@@ -32,7 +32,7 @@ function StepNode({ id, data, selected }) {
       <div className="step-top">
         <span className="step-icon"><Icon name={def?.icon} size={15} /></span>
         <span className="step-kind">{trigger ? 'Trigger' : def?.label || ghostType}</span>
-        {def?.riskyAlways && <ShieldAlert size={13} className="step-risky" title="Asks for approval" />}
+        {def?.riskyAlways && <ShieldAlert size={13} className="step-risky" title="Always asks for approval" />}
         {S && <S size={14} className={`step-status ${runStatus === 'running' ? 'spin' : ''}`} />}
       </div>
       <div className="step-label">{label || def?.label}</div>

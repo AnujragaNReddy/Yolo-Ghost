@@ -74,3 +74,16 @@
   .shell.compact .sys-line .spacer { display: none; }
   .shell.compact .user-row { flex-direction: column; }
 }
+
+.stop-all {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 10px;
+  font-weight: 600;
+  animation: stop-pulse 2s ease-in-out infinite;
+}
+@keyframes stop-pulse {
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--err, #ef4444) 25%, transparent); }
+}
+.shell.compact .stop-all span { display: none; }
+.paused-line { color: var(--warn, #f59e0b); }

@@ -1,9 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import db, { json } from '../db.js';
-import { globToRegex, safePath } from './actions/files.js';
+import { globToRegex, safePath } from './skills/files.js';
+import { checkPage } from './skills/browser.js';
+import { sendDueReminders } from './skills/tasks.js';
 import { isTrigger } from './nodes.js';
 import { startRun } from './runner.js';
+import { getSettings } from './settings.js';
 
 // What starts workflows without anyone pressing Run: the clock, new files,
 // and the phone (notifications and shares).
@@ -21,6 +24,8 @@ function enabledWith(type, userId = null) {
 }
 
 function fire(wf, triggerType, triggerData) {
+  // "Pause automations" in Settings stops every trigger until switched back.
+  if (getSettings(wf.user_id).automationsPaused) return { id: null, paused: true };
   db.prepare('UPDATE workflows SET last_fired_at = ? WHERE id = ?').run(Date.now(), wf.id);
   return startRun({ userId: wf.user_id, workflowId: wf.id, title: wf.name, triggerType, triggerData });
 }
@@ -38,7 +43,8 @@ export function fireDeviceEvent(userId, kind, data) {
     } else if (kind === 'share') {
       if (!has(`${data.subject}\n${data.text}\n${data.url}`, c.contains)) continue;
     }
-    started.push(fire(wf, kind, data).id);
+    const r = fire(wf, kind, data);
+    if (r.id) started.push(r.id);
   }
   return started;
 }
@@ -68,7 +74,36 @@ function tick() {
     const config = trigger.data?.config || {};
     // An "every N minutes" workflow waits one interval after being switched on.
     const last = wf.last_fired_at || (config.mode === 'daily' ? 0 : Date.parse(`${String(wf.updated_at).replace(" ", "T")}Z`) || 0);
-    if (scheduleDue(config, last)) fire(wf, 'schedule', { time: new Date().toISOString() });
+    if (scheduleDue(config, last)) fire(wf, 'schedule', { time: new Date().toISOString(), date: localDay(new Date()) });
+  }
+  sendDueReminders().catch((e) => console.warn(`[ghost] Reminders: ${e.message}`));
+  checkWebPages();
+}
+
+// ---------------------------------------------------------------- web pages
+
+const lastChecked = new Map(); // workflowId -> time
+let checking = false;
+
+async function checkWebPages() {
+  if (checking) return;
+  checking = true;
+  try {
+    for (const { wf, trigger } of enabledWith('trigger.webchange')) {
+      const c = trigger.data?.config || {};
+      if (!c.url || getSettings(wf.user_id).automationsPaused) continue;
+      const every = Math.max(5, Number(c.minutes) || 30) * 60e3;
+      if (Date.now() - (lastChecked.get(wf.id) || 0) < every) continue;
+      lastChecked.set(wf.id, Date.now());
+      try {
+        const r = await checkPage(wf.user_id, c.url, c.selector || '');
+        if (r.changed) fire(wf, 'webchange', { ...r, addedText: r.added.join('\n'), removedText: r.removed.join('\n'), text: r.added.join('\n') });
+      } catch (e) {
+        console.warn(`[ghost] Could not check ${c.url} for "${wf.name}": ${e.message}`);
+      }
+    }
+  } finally {
+    checking = false;
   }
 }
 

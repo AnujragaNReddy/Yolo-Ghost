@@ -6,12 +6,14 @@ import Icon, { GROUP_COLORS } from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { timeAgo } from '../lib/format.js';
-import { WORKFLOW_TEMPLATES } from '../lib/templates.js';
 import { useGhost } from '../context/GhostContext.jsx';
 import './WorkflowsPage.css';
 
 export default function WorkflowsPage() {
-  const { api, nodeType, toast } = useGhost();
+  const { api, nodeType, toast, skills } = useGhost();
+  // Templates come from skills; only offer ones whose steps are all available.
+  const templates = (skills || []).filter((sk) => sk.enabled).flatMap((sk) => sk.workflowTemplates.map((t) => ({ ...t, skill: sk })))
+    .filter((t) => t.graph.nodes.every((n) => nodeType(n.type)));
   const navigate = useNavigate();
   const [workflows, setWorkflows] = useState(null);
   const [picking, setPicking] = useState(false);
@@ -98,7 +100,7 @@ export default function WorkflowsPage() {
       {picking && (
         <Modal title="Start from a template" onClose={() => setPicking(false)} width={720}>
           <div className="tpl-grid">
-            {WORKFLOW_TEMPLATES.map((t) => (
+            {templates.map((t) => (
               <button key={t.name} className="tpl card" onClick={() => create(t)}>
                 <span className="tpl-steps">
                   {t.graph.nodes.map((n) => {
@@ -108,6 +110,7 @@ export default function WorkflowsPage() {
                 </span>
                 <strong>{t.name}</strong>
                 <span className="muted">{t.description}</span>
+                <span className="faint tpl-skill"><Icon name={t.skill.icon} size={11} /> {t.skill.name}</span>
               </button>
             ))}
           </div>

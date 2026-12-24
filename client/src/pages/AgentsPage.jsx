@@ -1,36 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Globe, FolderOpen, Pencil, Play, Plus, Smartphone, Trash2 } from 'lucide-react';
+import { Bot, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '../components/Layout.jsx';
 import Modal from '../components/Modal.jsx';
+import Icon from '../components/Icon.jsx';
 import { APPROVAL_MODES } from '../lib/format.js';
 import { useGhost } from '../context/GhostContext.jsx';
 import './AgentsPage.css';
 
-const TOOL_ICONS = { files: FolderOpen, browser: Globe, phone: Smartphone };
+/** Agent templates come from the enabled skills (built in and installed). */
+function useTemplates() {
+  const { skills } = useGhost();
+  return (skills || []).filter((s) => s.enabled).flatMap((s) => s.agentTemplates.map((t) => ({ approvalMode: 'reversible', maxSteps: 12, ...t, skill: s.id })));
+}
 
-const TEMPLATES = [
-  {
-    name: 'File Organizer', emoji: '🗂️', tools: ['files'],
-    description: 'Sorts, renames and tidies folders.',
-    instructions: 'You keep folders tidy. Before moving anything, list the folder to see what is there. Group files into subfolders by type (Documents, Images, Videos, Archives, Other) unless told otherwise. Never delete files unless the task clearly says so.',
-  },
-  {
-    name: 'Web Researcher', emoji: '🔎', tools: ['browser', 'files'],
-    description: 'Looks things up and writes short notes.',
-    instructions: 'You research on the web. Open pages and read them; do not guess facts. Prefer reliable sources. When asked to save notes, write a short Markdown file with the key points and the source links.',
-  },
-  {
-    name: 'Phone Assistant', emoji: '📱', tools: ['phone', 'files'],
-    description: 'Summarises and forwards what matters to your phone.',
-    instructions: 'You help with things coming from the phone. Keep phone notifications short (under 200 characters). Save anything worth keeping to a file.',
-  },
-];
+function useSkillIcon() {
+  const { skills } = useGhost();
+  return (id) => skills?.find((s) => s.id === id)?.icon || 'Puzzle';
+}
 
-const blank = { name: '', emoji: '👻', description: '', instructions: '', model: '', tools: ['files'], approvalMode: 'risky', maxSteps: 12 };
+const blank = { name: '', emoji: '👻', description: '', instructions: '', model: '', tools: ['files'], approvalMode: 'reversible', maxSteps: 12 };
 
 function AgentEditor({ initial, onClose, onSaved }) {
   const { api, status, toast } = useGhost();
+  const templates = useTemplates();
+  const skillIcon = useSkillIcon();
   const [a, setA] = useState(initial);
   const [toolGroups, setToolGroups] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -61,8 +55,8 @@ function AgentEditor({ initial, onClose, onSaved }) {
       {!a.id && (
         <div className="templates">
           <span className="label">Start from</span>
-          {TEMPLATES.map((t) => (
-            <button key={t.name} className="btn sm" onClick={() => setA((x) => ({ ...x, ...t }))}>{t.emoji} {t.name}</button>
+          {templates.map((t) => (
+            <button key={t.name} className="btn sm" title={t.description} onClick={() => setA((x) => ({ ...x, ...t }))}>{t.emoji} {t.name}</button>
           ))}
         </div>
       )}
@@ -88,11 +82,10 @@ function AgentEditor({ initial, onClose, onSaved }) {
         <span className="label">Tools it may use</span>
         <div className="tool-picks">
           {toolGroups.map((g) => {
-            const I = TOOL_ICONS[g.id] || Bot;
             const on = a.tools.includes(g.id);
             return (
               <button type="button" key={g.id} className={`tool-pick${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggleTool(g.id)}>
-                <I size={18} />
+                <Icon name={g.icon || skillIcon(g.id)} size={18} style={{ color: g.color }} />
                 <strong>{g.label}</strong>
                 <span>{g.description}</span>
               </button>
@@ -111,11 +104,12 @@ function AgentEditor({ initial, onClose, onSaved }) {
         </div>
         <div className="field" style={{ width: 130 }}>
           <label htmlFor="ag-steps">Max steps</label>
-          <input id="ag-steps" className="input" type="number" min={1} max={40} value={a.maxSteps} onChange={set('maxSteps')} />
+          <input id="ag-steps" className="input" type="number" min={1} max={60} value={a.maxSteps} onChange={set('maxSteps')} />
         </div>
       </div>
       <div className="field">
-        <span className="label">Approvals</span>
+        <span className="label">Approval level</span>
+        <span className="help" style={{ display: 'block', marginBottom: 6 }}>Sending, paying, deleting and pushing always ask you, whatever you pick here.</span>
         <div className="mode-picks">
           {APPROVAL_MODES.map((m) => (
             <label key={m.value} className={`mode-pick${a.approvalMode === m.value ? ' on' : ''}`}>
@@ -135,11 +129,12 @@ function TaskModal({ agent, onClose }) {
   const navigate = useNavigate();
   const [task, setTask] = useState('');
   const [busy, setBusy] = useState(false);
-  const examples = {
-    files: 'List what is in my main folder and sort the files into subfolders by type.',
-    browser: 'Open news.ycombinator.com and tell me the top 5 stories.',
-    phone: 'Send my phone a reminder to drink water.',
-  };
+  const templates = useTemplates();
+  // Examples: this agent's own template first, then templates using the same skills.
+  const examples = [...new Set([
+    templates.find((t) => t.name === agent.name)?.example,
+    ...templates.filter((t) => t.tools.some((x) => agent.tools.includes(x))).map((t) => t.example),
+  ].filter(Boolean))].slice(0, 4);
   async function go() {
     setBusy(true);
     try {
@@ -162,17 +157,19 @@ function TaskModal({ agent, onClose }) {
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && task.trim()) go(); }}
       />
       <div className="examples">
-        {agent.tools.map((t) => examples[t] && (
-          <button key={t} className="btn sm ghost example" onClick={() => setTask(examples[t])}>{examples[t]}</button>
+        {examples.map((x) => (
+          <button key={x} className="btn sm ghost example" onClick={() => setTask(x)}>{x}</button>
         ))}
       </div>
-      <p className="faint" style={{ fontSize: 12.5, margin: '10px 0 0' }}>Ctrl+Enter to start. You'll watch it work, and approve anything risky.</p>
+      <p className="faint" style={{ fontSize: 12.5, margin: '10px 0 0' }}>Ctrl+Enter to start. You'll watch it work; anything consequential waits for your approval, and undoable changes can be reversed from the run page.</p>
     </Modal>
   );
 }
 
 export default function AgentsPage() {
   const { api, toast } = useGhost();
+  const templates = useTemplates();
+  const skillIcon = useSkillIcon();
   const [agents, setAgents] = useState(null);
   const [editing, setEditing] = useState(null);
   const [tasking, setTasking] = useState(null);
@@ -198,7 +195,7 @@ export default function AgentsPage() {
           <Bot size={34} />
           <p>No agents yet. Start from a template:</p>
           <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-            {TEMPLATES.map((t) => <button key={t.name} className="btn" onClick={() => setEditing({ ...blank, ...t })}>{t.emoji} {t.name}</button>)}
+            {templates.map((t) => <button key={t.name} className="btn" title={t.description} onClick={() => setEditing({ ...blank, ...t })}>{t.emoji} {t.name}</button>)}
           </div>
         </div>
       )}
@@ -213,8 +210,8 @@ export default function AgentsPage() {
               </div>
             </div>
             <div className="agent-chips">
-              {a.tools.map((t) => { const I = TOOL_ICONS[t] || Bot; return <span key={t} className="badge"><I size={11} /> {t}</span>; })}
-              <span className={`badge ${a.approvalMode === 'trusted' ? 'err' : a.approvalMode === 'always' ? 'warn' : 'accent'}`}>
+              {a.tools.map((t) => <span key={t} className="badge"><Icon name={skillIcon(t)} size={11} /> {t}</span>)}
+              <span className={`badge ${a.approvalMode === 'read' ? 'ok' : a.approvalMode === 'ask' ? 'warn' : 'accent'}`}>
                 {APPROVAL_MODES.find((m) => m.value === a.approvalMode)?.label}
               </span>
             </div>
