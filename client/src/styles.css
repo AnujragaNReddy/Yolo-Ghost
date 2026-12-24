@@ -1,0 +1,203 @@
+/* ============================================================
+   Ghost design tokens. Components read var(--token) only, so a
+   [data-theme] block restyles everything.
+   ============================================================ */
+:root {
+  --font: ui-sans-serif, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, 'SF Mono', monospace;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --sidebar-w: 232px;
+}
+
+[data-theme='phantom'] {
+  color-scheme: dark;
+  --bg: #0b0c11;
+  --bg-glow: radial-gradient(1200px 600px at 85% -10%, rgba(139, 124, 246, 0.13), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(94, 234, 212, 0.07), transparent 60%);
+  --surface: #12131a;
+  --surface-2: #181a23;
+  --surface-3: #20222d;
+  --border: #252836;
+  --border-strong: #343849;
+  --text: #e8e9f1;
+  --muted: #9a9db3;
+  --faint: #6a6d83;
+  --accent: #8b7cf6;
+  --accent-strong: #a597ff;
+  --accent-soft: rgba(139, 124, 246, 0.14);
+  --accent-2: #5eead4;
+  --on-accent: #0b0c11;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --err: #f87171;
+  --info: #60a5fa;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --canvas-dot: #2a2d3b;
+  --scrollbar: #2c2f3e;
+}
+
+[data-theme='daylight'] {
+  color-scheme: light;
+  --bg: #f5f5f8;
+  --bg-glow: radial-gradient(1000px 500px at 90% -10%, rgba(109, 92, 232, 0.08), transparent 60%);
+  --surface: #ffffff;
+  --surface-2: #f7f7fa;
+  --surface-3: #eeeef3;
+  --border: #e4e4ec;
+  --border-strong: #d2d2de;
+  --text: #17171f;
+  --muted: #5f6075;
+  --faint: #8d8ea3;
+  --accent: #6d5ce8;
+  --accent-strong: #5845d8;
+  --accent-soft: rgba(109, 92, 232, 0.1);
+  --accent-2: #0d9488;
+  --on-accent: #ffffff;
+  --ok: #16a34a;
+  --warn: #b45309;
+  --err: #dc2626;
+  --info: #2563eb;
+  --shadow: 0 10px 30px rgba(20, 20, 40, 0.1);
+  --canvas-dot: #d6d6e2;
+  --scrollbar: #cfcfdb;
+}
+
+[data-theme='terminal'] {
+  color-scheme: dark;
+  --font: var(--mono);
+  --font-display: var(--mono);
+  --bg: #070a07;
+  --bg-glow: radial-gradient(900px 500px at 50% -20%, rgba(74, 222, 128, 0.08), transparent 60%);
+  --surface: #0c110c;
+  --surface-2: #111811;
+  --surface-3: #172117;
+  --border: #1d2b1d;
+  --border-strong: #2a3d2a;
+  --text: #c9f5d3;
+  --muted: #7fb08b;
+  --faint: #4e7357;
+  --accent: #4ade80;
+  --accent-strong: #86efac;
+  --accent-soft: rgba(74, 222, 128, 0.12);
+  --accent-2: #facc15;
+  --on-accent: #052e12;
+  --ok: #4ade80;
+  --warn: #facc15;
+  --err: #fb7185;
+  --info: #67e8f9;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  --canvas-dot: #1d2b1d;
+  --scrollbar: #1d2b1d;
+  --radius: 4px;
+  --radius-lg: 6px;
+}
+
+/* ------------------------------------------------ base */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+::selection { background: var(--accent-soft); }
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; cursor: pointer; color: inherit; }
+input, textarea, select { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; margin: 0; }
+code, pre, .mono { font-family: var(--mono); font-size: 12.5px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ------------------------------------------------ controls */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 34px; padding: 0 14px; border-radius: var(--radius);
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+  font-weight: 550; white-space: nowrap; transition: background 0.15s, border-color 0.15s, transform 0.05s;
+}
+.btn:hover:not(:disabled) { background: var(--surface-3); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--ok); }
+.btn.danger { background: color-mix(in srgb, var(--err) 14%, transparent); border-color: color-mix(in srgb, var(--err) 40%, transparent); color: var(--err); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+.btn.icon { width: 34px; padding: 0; }
+.btn.sm.icon { width: 28px; }
+
+.input, .select, .textarea {
+  width: 100%; border: 1px solid var(--border-strong); background: var(--surface);
+  border-radius: var(--radius); padding: 8px 11px; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input, .select { height: 36px; }
+.textarea { resize: vertical; min-height: 80px; line-height: 1.45; }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field > label, .label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.field .help { font-size: 12px; color: var(--faint); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.card-pad { padding: 18px 20px; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.error-text { color: var(--err); font-size: 13px; margin: 6px 0; }
+.row { display: flex; align-items: center; gap: 10px; }
+.spacer { flex: 1; }
+.grid { display: grid; gap: 14px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 650; letter-spacing: 0.01em; white-space: nowrap;
+  background: var(--surface-3); color: var(--muted); border: 1px solid var(--border);
+}
+.badge.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: color-mix(in srgb, var(--ok) 28%, transparent); }
+.badge.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.badge.err { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); border-color: color-mix(in srgb, var(--err) 28%, transparent); }
+.badge.info { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); border-color: color-mix(in srgb, var(--info) 28%, transparent); }
+.badge.accent { color: var(--accent-strong); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+.switch { position: relative; width: 36px; height: 20px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-strong); transition: 0.2s; cursor: pointer; }
+.switch span::after { content: ''; position: absolute; width: 14px; height: 14px; top: 2px; left: 2px; border-radius: 50%; background: var(--muted); transition: 0.2s; }
+.switch input:checked + span { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + span::after { transform: translateX(16px); background: var(--on-accent); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+
+.loading-screen { height: 100%; display: grid; place-items: center; color: var(--muted); }
+
+/* ------------------------------------------------ modal */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(5, 5, 10, 0.55); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 50; padding: 20px; animation: fade 0.15s; }
+.modal { width: min(640px, 100%); max-height: calc(100vh - 40px); overflow: auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); animation: rise 0.18s ease-out; }
+.modal-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.modal-head h2 { font-size: 16px; }
+.modal-body { padding: 18px 20px; }
+.modal-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--surface); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
+
+/* ------------------------------------------------ toasts */
+.toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 60; }
+.toast { min-width: 260px; max-width: 380px; padding: 11px 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border-strong); box-shadow: var(--shadow); display: flex; gap: 10px; align-items: flex-start; animation: rise 0.2s; font-size: 13px; }
+.toast.err { border-color: color-mix(in srgb, var(--err) 45%, transparent); }
+.toast.ok { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }

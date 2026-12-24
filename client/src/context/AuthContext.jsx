@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { api } from '../api/client.js';
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = 'chatterbox.auth';
+const STORAGE_KEY = 'ghost.auth';
 
 // Google sign-in via Yolo-Auth, offered alongside the username and password
 // this app has always had. Nobody is signed out and nothing is migrated: the
@@ -33,6 +33,35 @@ export function AuthProvider({ children }) {
   // Surfaced on the login screen. A failed Google sign-in otherwise lands
   // back on a login form with no indication anything went wrong.
   const [googleError, setGoogleError] = useState('');
+
+  /**
+   * Swap a Yolo-Auth refresh token for a fresh access token.
+   *
+   * Refresh tokens are single-use and rotate, so the new one must replace the
+   * old one in storage or the next refresh fails and the session ends.
+   */
+  const refreshGoogle = useCallback(async (refreshToken) => {
+    const response = await fetch(`${AUTH_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken, client: 'chatterbox' }),
+    });
+
+    if (!response.ok) throw new Error('Session expired. Sign in again.');
+
+    const data = await response.json();
+    const { user } = await api.me(data.access_token);
+
+    const next = {
+      token: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt: Date.now() + (data.expires_in || 0) * 1000,
+      provider: 'yolo-auth',
+      user,
+    };
+    setAuth(next);
+    return next;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -168,35 +197,6 @@ export function AuthProvider({ children }) {
       client: 'chatterbox',
     });
     window.location.href = `${AUTH_URL}/auth/google/start?${params}`;
-  }, []);
-
-  /**
-   * Swap a Yolo-Auth refresh token for a fresh access token.
-   *
-   * Refresh tokens are single-use and rotate, so the new one must replace the
-   * old one in storage or the next refresh fails and the session ends.
-   */
-  const refreshGoogle = useCallback(async (refreshToken) => {
-    const response = await fetch(`${AUTH_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken, client: 'chatterbox' }),
-    });
-
-    if (!response.ok) throw new Error('Session expired. Sign in again.');
-
-    const data = await response.json();
-    const { user } = await api.me(data.access_token);
-
-    const next = {
-      token: data.access_token,
-      refreshToken: data.refresh_token,
-      expiresAt: Date.now() + (data.expires_in || 0) * 1000,
-      provider: 'yolo-auth',
-      user,
-    };
-    setAuth(next);
-    return next;
   }, []);
 
   const logout = useCallback(() => {

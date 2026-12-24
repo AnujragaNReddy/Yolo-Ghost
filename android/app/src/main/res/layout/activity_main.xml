@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:layout_marginBottom="20dp">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@drawable/ic_launcher_fg"
+                android:scaleX="1.6"
+                android:scaleY="1.6"
+                android:contentDescription="@null" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Ghost"
+                    android:textColor="@color/text"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Phone companion"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Pairing -->
+        <LinearLayout
+            android:id="@+id/pairPanel"
+            style="@style/Card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pair with your computer"
+                android:textColor="@color/text"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="4dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="On the computer, open Ghost → Phone → Show a pairing code. Both must be on the same Wi-Fi."
+                android:textColor="@color/muted"
+                android:textSize="14sp"
+                android:layout_marginBottom="16dp" />
+
+            <TextView style="@style/Label" android:text="Ghost address" />
+            <EditText
+                android:id="@+id/serverInput"
+                style="@style/Input"
+                android:hint="192.168.1.20:4000"
+                android:inputType="textUri"
+                android:importantForAutofill="no" />
+
+            <TextView style="@style/Label" android:text="Pairing code" />
+            <EditText
+                android:id="@+id/codeInput"
+                style="@style/Input"
+                android:hint="123 456"
+                android:inputType="number"
+                android:maxLength="7"
+                android:textSize="22sp"
+                android:letterSpacing="0.2"
+                android:importantForAutofill="no" />
+
+            <TextView style="@style/Label" android:text="Name this phone" />
+            <EditText
+                android:id="@+id/nameInput"
+                style="@style/Input"
+                android:inputType="textCapWords"
+                android:importantForAutofill="no" />
+
+            <Button
+                android:id="@+id/pairButton"
+                style="@style/ButtonPrimary"
+                android:text="Pair" />
+
+            <TextView
+                android:id="@+id/pairStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/warn"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Paired -->
+        <LinearLayout
+            android:id="@+id/mainPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout style="@style/Card">
+                <TextView
+                    android:id="@+id/connText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/accountText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+                <TextView
+                    android:id="@+id/accessText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textColor="@color/text"
+                    android:textSize="14sp" />
+                <Button
+                    android:id="@+id/accessButton"
+                    style="@style/ButtonPrimary"
+                    android:layout_marginTop="10dp" />
+                <Button
+                    android:id="@+id/permButton"
+                    style="@style/ButtonQuiet"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="8dp"
+                    android:text="Allow Ghost to show notifications" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Waiting for approval"
+                        android:textColor="@color/text"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                    <Button
+                        android:id="@+id/refreshButton"
+                        style="@style/ButtonQuiet"
+                        android:text="Refresh" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/approvalEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Nothing is waiting for you."
+                    android:textColor="@color/muted" />
+                <LinearLayout
+                    android:id="@+id/approvalList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Forward notifications to Ghost"
+                        android:textColor="@color/text"
+                        android:textSize="15sp" />
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/forwardSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+                <TextView
+                    style="@style/Label"
+                    android:layout_marginTop="14dp"
+                    android:text="Never forward from (comma separated)" />
+                <EditText
+                    android:id="@+id/excludedInput"
+                    style="@style/Input"
+                    android:hint="com.mybank, otp"
+                    android:inputType="text"
+                    android:importantForAutofill="no" />
+                <Button
+                    android:id="@+id/saveExcluded"
+                    style="@style/ButtonQuiet"
+                    android:text="Save list" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Tip: share any link or text to Ghost from the share menu of any app."
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/testButton"
+                    style="@style/ButtonQuiet"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="Send a test share" />
+                <Button
+                    android:id="@+id/unpairButton"
+                    style="@style/ButtonQuiet"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Unpair"
+                    android:textColor="@color/err" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,19 @@
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tile { padding: 16px 18px; position: relative; overflow: hidden; }
+.tile::after { content: ''; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: var(--tone); opacity: 0.08; }
+.tile.tone-accent { --tone: var(--accent); }
+.tile.tone-ok { --tone: var(--ok); }
+.tile.tone-err { --tone: var(--err); }
+.tile.tone-warn { --tone: var(--warn); }
+.tile-icon { color: var(--tone); }
+.tile-value { font-family: var(--font-display); font-size: 30px; font-weight: 720; margin-top: 6px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile-label { color: var(--muted); font-size: 12.5px; }
+.dash-cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; }
+.see-all { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.quick { display: grid; gap: 10px; }
+.quick-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; color: var(--text); transition: border-color 0.15s, transform 0.15s; }
+.quick-card:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-1px); }
+.quick-card svg { color: var(--accent); flex: none; margin-top: 2px; }
+.quick-card div { display: flex; flex-direction: column; }
+.quick-card span { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 960px) { .tiles { grid-template-columns: repeat(2, 1fr); } .dash-cols { grid-template-columns: 1fr; } }

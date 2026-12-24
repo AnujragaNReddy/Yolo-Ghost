@@ -1,0 +1,189 @@
+import { ACTIONS } from './actions/index.js';
+
+// What the visual builder offers. Fields are plain descriptions so the web
+// app can draw each node's settings form without knowing the node.
+
+const OPS = [
+  { value: 'contains', label: 'contains' },
+  { value: 'not_contains', label: 'does not contain' },
+  { value: 'equals', label: 'equals' },
+  { value: 'matches', label: 'matches regex' },
+  { value: 'not_empty', label: 'is not empty' },
+  { value: 'gt', label: 'is greater than' },
+  { value: 'lt', label: 'is less than' },
+];
+
+const TRIGGERS = [
+  {
+    type: 'trigger.manual',
+    label: 'Run manually',
+    icon: 'Play',
+    description: 'Starts when you press Run. Optional text you type is available as {{trigger.text}}.',
+    fields: [],
+    vars: ['trigger.text'],
+  },
+  {
+    type: 'trigger.schedule',
+    label: 'On a schedule',
+    icon: 'Clock',
+    description: 'Every few minutes, or once a day at a set time (while Ghost is running).',
+    fields: [
+      { key: 'mode', label: 'Repeat', kind: 'select', options: [{ value: 'every', label: 'Every N minutes' }, { value: 'daily', label: 'Daily at' }], default: 'every' },
+      { key: 'minutes', label: 'Minutes', kind: 'number', default: 60, showIf: { mode: 'every' } },
+      { key: 'time', label: 'Time (24h)', kind: 'text', placeholder: '09:00', default: '09:00', showIf: { mode: 'daily' } },
+    ],
+    vars: ['trigger.time'],
+  },
+  {
+    type: 'trigger.file',
+    label: 'New file in folder',
+    icon: 'FolderInput',
+    description: 'Starts when a file appears in a folder (must be inside an allowed folder).',
+    fields: [
+      { key: 'folder', label: 'Folder', kind: 'text', placeholder: 'C:\\Users\\you\\GhostFiles\\Inbox' },
+      { key: 'pattern', label: 'Name pattern', kind: 'text', placeholder: '*.pdf', default: '*' },
+    ],
+    vars: ['trigger.path', 'trigger.name', 'trigger.folder', 'trigger.ext'],
+  },
+  {
+    type: 'trigger.notification',
+    label: 'Phone notification',
+    icon: 'BellRing',
+    description: 'Starts when the paired Android phone gets a matching notification.',
+    fields: [
+      { key: 'app', label: 'App contains', kind: 'text', placeholder: 'whatsapp (blank = any app)' },
+      { key: 'contains', label: 'Text contains', kind: 'text', placeholder: 'blank = any text' },
+    ],
+    vars: ['trigger.app', 'trigger.appName', 'trigger.title', 'trigger.text'],
+  },
+  {
+    type: 'trigger.share',
+    label: 'Shared from phone',
+    icon: 'Share2',
+    description: 'Starts when you use "Share → Ghost" on the phone.',
+    fields: [{ key: 'contains', label: 'Text contains', kind: 'text', placeholder: 'blank = anything' }],
+    vars: ['trigger.text', 'trigger.url', 'trigger.subject'],
+  },
+];
+
+const AI = [
+  {
+    type: 'ai.prompt',
+    label: 'Ask AI',
+    icon: 'Sparkles',
+    description: 'Send a prompt to a local model and use its answer.',
+    fields: [
+      { key: 'prompt', label: 'Prompt', kind: 'textarea', placeholder: 'Summarise this in 3 bullet points:\n{{trigger.text}}' },
+      { key: 'model', label: 'Model', kind: 'model' },
+      { key: 'system', label: 'System note (optional)', kind: 'textarea' },
+    ],
+    outputs: ['text'],
+  },
+  {
+    type: 'ai.agent',
+    label: 'Run agent',
+    icon: 'Ghost',
+    description: 'Hand a task to one of your agents. It can use its tools until done.',
+    fields: [
+      { key: 'agentId', label: 'Agent', kind: 'agent' },
+      { key: 'task', label: 'Task', kind: 'textarea', placeholder: 'Sort the files in {{trigger.folder}} into folders by type.' },
+    ],
+    outputs: ['text'],
+  },
+];
+
+const LOGIC = [
+  {
+    type: 'logic.condition',
+    label: 'If / else',
+    icon: 'GitBranch',
+    description: 'Continue down the Yes or No path.',
+    fields: [
+      { key: 'value', label: 'Value', kind: 'text', placeholder: '{{last.text}}' },
+      { key: 'op', label: 'Check', kind: 'select', options: OPS, default: 'contains' },
+      { key: 'compare', label: 'Compare with', kind: 'text', showIf: { op: ['contains', 'not_contains', 'equals', 'matches', 'gt', 'lt'] } },
+    ],
+    branches: ['true', 'false'],
+  },
+  {
+    type: 'logic.text',
+    label: 'Compose text',
+    icon: 'Type',
+    description: 'Build text from earlier results, for the next step.',
+    fields: [{ key: 'text', label: 'Text', kind: 'textarea', placeholder: 'New file: {{trigger.name}}' }],
+  },
+  {
+    type: 'logic.delay',
+    label: 'Wait',
+    icon: 'Timer',
+    description: 'Pause before the next step (up to an hour).',
+    fields: [{ key: 'seconds', label: 'Seconds', kind: 'number', default: 5 }],
+  },
+];
+
+const ICONS = {
+  'file.list': 'FolderSearch', 'file.read': 'FileText', 'file.write': 'FilePen', 'file.mkdir': 'FolderPlus',
+  'file.copy': 'Copy', 'file.move': 'FolderOutput', 'file.delete': 'Trash2',
+  'browser.open': 'Globe', 'browser.read': 'ScanText', 'browser.fill': 'TextCursorInput', 'browser.click': 'MousePointerClick',
+  'browser.press': 'Keyboard', 'browser.screenshot': 'Camera', 'phone.notify': 'Smartphone',
+};
+
+const actionNodes = ACTIONS.map((a) => ({
+  type: a.name,
+  label: a.label,
+  icon: ICONS[a.name] || 'Zap',
+  description: a.description,
+  action: true,
+  riskyAlways: a.risky.length === 0 && a.risky() === true,
+  fields: Object.entries(a.params).map(([key, p]) => ({
+    key,
+    label: key[0].toUpperCase() + key.slice(1),
+    kind: p.type === 'boolean' ? 'boolean' : key === 'content' || key === 'message' ? 'textarea' : 'text',
+    help: p.description,
+    required: Boolean(p.required),
+  })),
+}));
+
+export const NODE_GROUPS = [
+  { id: 'trigger', label: 'Triggers', nodes: TRIGGERS },
+  { id: 'ai', label: 'AI', nodes: AI },
+  { id: 'files', label: 'Files', nodes: actionNodes.filter((n) => n.type.startsWith('file.')) },
+  { id: 'browser', label: 'Browser', nodes: actionNodes.filter((n) => n.type.startsWith('browser.')) },
+  { id: 'phone', label: 'Phone', nodes: actionNodes.filter((n) => n.type.startsWith('phone.')) },
+  { id: 'logic', label: 'Logic', nodes: LOGIC },
+];
+
+export const NODE_TYPES = new Map(NODE_GROUPS.flatMap((g) => g.nodes).map((n) => [n.type, n]));
+export const isTrigger = (type) => String(type).startsWith('trigger.');
+
+/** Problems that would stop a workflow from running. Empty array = fine. */
+export function validateGraph(graph) {
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
+  const edges = Array.isArray(graph?.edges) ? graph.edges : [];
+  const problems = [];
+  const triggers = nodes.filter((n) => isTrigger(n.type));
+  if (triggers.length === 0) problems.push('Add a trigger to start the workflow.');
+  if (triggers.length > 1) problems.push('Use only one trigger per workflow.');
+  for (const n of nodes) if (!NODE_TYPES.has(n.type)) problems.push(`Unknown step type ${n.type}.`);
+  const ids = new Set(nodes.map((n) => n.id));
+  for (const e of edges) if (!ids.has(e.source) || !ids.has(e.target)) problems.push('A connection points to a missing step.');
+  if (topoOrder(nodes, edges) === null) problems.push('Connections form a loop. Workflows must flow one way.');
+  return [...new Set(problems)];
+}
+
+export function topoOrder(nodes, edges) {
+  const indeg = new Map(nodes.map((n) => [n.id, 0]));
+  for (const e of edges) if (indeg.has(e.target)) indeg.set(e.target, indeg.get(e.target) + 1);
+  const queue = nodes.filter((n) => indeg.get(n.id) === 0).map((n) => n.id);
+  const order = [];
+  while (queue.length) {
+    const id = queue.shift();
+    order.push(id);
+    for (const e of edges.filter((x) => x.source === id)) {
+      if (!indeg.has(e.target)) continue;
+      indeg.set(e.target, indeg.get(e.target) - 1);
+      if (indeg.get(e.target) === 0) queue.push(e.target);
+    }
+  }
+  return order.length === nodes.length ? order : null;
+}

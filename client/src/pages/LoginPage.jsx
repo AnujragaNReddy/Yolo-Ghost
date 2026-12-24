@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
+
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeSwitcher from '../components/common/ThemeSwitcher.jsx';
 import '../components/Auth/Auth.css';
@@ -19,7 +19,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(username, password);
-      navigate('/chat');
+      navigate('/');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -30,27 +30,27 @@ export default function LoginPage() {
   return (
     <div className="auth-screen">
       <div className="auth-theme-picker">
-        <ThemeSwitcher />
+        <ThemeSwitcher up={false} />
       </div>
       <div className="auth-card">
         <div className="auth-logo">
-          <MessageCircle size={30} />
+          <img src="/ghost.svg" alt="" width="52" height="52" />
         </div>
         <h1>Welcome back</h1>
-        <p className="subtitle">Log in to ChatterBox to keep chatting</p>
+        <p className="subtitle">Sign in to your Ghost</p>
 
         <form onSubmit={handleSubmit}>
           <div className="field">
             <label>Username</label>
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
+            <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
           </div>
           <div className="field">
             <label>Password</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           {error && <p className="error-text">{error}</p>}
           {googleError && <p className="error-text">{googleError}</p>}
-          <button className="btn auth-submit" disabled={busy} type="submit">
+          <button className="btn primary auth-submit" disabled={busy} type="submit">
             {busy ? 'Logging in...' : 'Log In'}
           </button>
         </form>

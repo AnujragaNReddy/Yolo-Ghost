@@ -4,3 +4,4 @@ build/
 .env
 server/data/*.db
 server/data/*.db-*
+server/data/
